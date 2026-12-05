@@ -358,7 +358,7 @@ export default class Pkg extends View {
         .child(this.tabButton(t, "tab-installed", "Installed", this.tab === "installed", (cx) => { this.tab = "installed"; cx.notify(); }))
         .child(this.tabButton(t, "tab-browse", "Browse", this.tab !== "installed", (cx) => this.browse(cx)))
         .child(div().flex_1())
-        .child(div().text_size(11).text_color(t.dim).child("esc")))
+        .when(Boolean(props()?.overlay), (el) => el.child(this.button(t, "close", "Close", () => closeOverlay(props().overlay)))))
       .children(body)
       .when(Boolean(this.busy), (el) => el.child(div().text_size(12).text_color(t.working).child(this.busy)))
       .when(Boolean(this.message) && !this.busy, (el) => el.child(div().text_size(12).text_color(t.foreground).child(this.message)));
