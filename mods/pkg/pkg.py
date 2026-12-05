@@ -171,20 +171,18 @@ class GitHub:
     def __init__(self, cache_dir):
         self.cache = cache_dir
         self.calls = 0
-        self.use_gh = None
+        self.token = None
 
     def _get(self, path):
         self.calls += 1
-        if self.use_gh is None:
-            self.use_gh = subprocess.run(["gh", "auth", "status"], capture_output=True).returncode == 0 if _which("gh") else False
-        if self.use_gh:
-            r = subprocess.run(["gh", "api", path], capture_output=True, encoding="utf-8")
-            if r.returncode:
-                raise LookupError(f"GitHub {path}: {(r.stderr or r.stdout).strip()[:200]}")
-            return json.loads(r.stdout)
+        if self.token is None:
+            # One `gh auth token`, not a `gh api` process per call (500+ for the index): your quota
+            # (5,000 an hour) without the cost of starting gh each time. No gh: anonymous (60).
+            self.token = os.environ.get("GITHUB_TOKEN") or (subprocess.run(
+                ["gh", "auth", "token"], capture_output=True, encoding="utf-8").stdout.strip() if _which("gh") else "")
         req = urllib.request.Request("https://api.github.com/" + path, headers={"Accept": "application/vnd.github+json"})
-        if os.environ.get("GITHUB_TOKEN"):
-            req.add_header("Authorization", "Bearer " + os.environ["GITHUB_TOKEN"])
+        if self.token:
+            req.add_header("Authorization", "Bearer " + self.token)
         try:
             with urllib.request.urlopen(req, timeout=20) as r:
                 return json.load(r)
@@ -266,7 +264,7 @@ class GitHub:
 
     def index(self):
         """Every mod and layout herdr.dev knows: {repo: {"stars", "mod": {name: [paths]}, "layout": {...}}}.
-        One tree per repo, eight at a time, cached for a day."""
+        One tree per repo, sixteen at a time, cached for a day."""
         def fetch():
             from concurrent.futures import ThreadPoolExecutor
             repos = {r["repo"]: r for t in ("herdr-mod", "herdr-layout") for r in self.topic(t)}
@@ -289,7 +287,7 @@ class GitHub:
                         entry["layout"].setdefault(m.group(1), []).append(path)
                 return r["repo"], entry
 
-            with ThreadPoolExecutor(max_workers=8) as pool:
+            with ThreadPoolExecutor(max_workers=16) as pool:
                 return {repo: e for repo, e in pool.map(one, repos.values()) if e}
         return self._cached("index.json", DAY, fetch)
 

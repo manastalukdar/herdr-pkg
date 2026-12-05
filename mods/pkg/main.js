@@ -9,6 +9,8 @@ import { exec, appHome, props, closeOverlay, notify, theme, window, run } from "
 const short = (sha) => (sha ? sha.slice(0, 7) : "?");
 const opener = () => (window()?.platform === "macos" ? "open" : window()?.platform === "windows" ? "explorer" : "xdg-open");
 // Windows has no python3: the py launcher (python.org's installer), else python (the Store's).
+// exec's default is 30 s; rebuilding herdr.dev's index (500+ repos, once a day) can take that long.
+const TIMEOUT = 10 * 60 * 1000;
 const pythons = () => (window()?.platform === "windows" ? [["py", "-3"], ["python"]] : [["python3"]]);
 
 const KINDS = {
@@ -66,7 +68,7 @@ export default class Pkg extends View {
   async pkg(args) {
     let r, err;
     for (const [cmd, ...pre] of pythons()) {
-      try { r = await exec(cmd, [...pre, `${appHome()}/mods/pkg/pkg.py`, "--json", ...args]); break; } catch (e) { err = e; }
+      try { r = await exec(cmd, [...pre, `${appHome()}/mods/pkg/pkg.py`, "--json", ...args], { timeout: TIMEOUT }); break; } catch (e) { err = e; }
     }
     if (!r) throw err;
     if (r.code !== 0) throw new Error((r.stderr || r.stdout).trim().split("\n").pop());
