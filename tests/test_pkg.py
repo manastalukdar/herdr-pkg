@@ -59,10 +59,13 @@ class FakeGitHub:
     def blob(self, repo, sha):
         return subprocess.run(["git", "-C", self.repos[repo], "cat-file", "blob", sha], check=True, capture_output=True).stdout
 
+    def index_stale(self):
+        return False
+
     def resolve(self, repo, ref=None):
         return git(self.repos[repo], "rev-parse", ref or "HEAD").strip()
 
-    def index(self):
+    def index(self, stale=False):
         out = {}
         for t in ("herdr-mod", "herdr-layout"):
             for r in self.topic(t):
@@ -438,6 +441,22 @@ class InstallerBarTest(unittest.TestCase):
         row = json.loads(p.read_text())["children"][0]
         self.assertEqual((row["type"], row["size"]), ("row", {"px": 28}))
         self.assertEqual([c["content"]["mod"] for c in row["children"]], ["workspace-status", "pkg"])
+
+
+class StaleIndexTest(unittest.TestCase):
+    def test_stale_index_served_without_github(self):
+        with tempfile.TemporaryDirectory() as d:
+            gh = pkg.GitHub(d)
+            path = os.path.join(d, "index.json")
+            with open(path, "w") as f:
+                json.dump({"old/repo": {"stars": 1, "mod": {}, "layout": {}}}, f)
+            os.utime(path, (0, 0))
+            gh._get = lambda p: self.fail("stale index should not call GitHub")
+            self.assertIn("old/repo", gh.index(stale=True))
+            self.assertTrue(gh.index_stale())
+            gh.topic = lambda t: []  # a fresh build: no repos today
+            self.assertEqual(gh.index(), {})
+            self.assertFalse(gh.index_stale())
 
 
 if __name__ == "__main__":

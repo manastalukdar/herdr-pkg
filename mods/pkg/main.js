@@ -161,9 +161,21 @@ export default class Pkg extends View {
   browse(cx) {
     this.tab = "browse";
     if (!this.packages) {
-      cx.spawn(async (cx) => this.work(cx, "Loading herdr.dev's mods and layouts…", async () => {
-        this.packages = (await this.pkg(["browse"])).packages;
-      }));
+      // Yesterday's list at once, then today's: rebuilding it is 500+ GitHub calls (about 40 s).
+      cx.spawn(async (cx) => {
+        let stale = false;
+        await this.work(cx, "Loading herdr.dev's mods and layouts…", async () => {
+          ({ packages: this.packages, stale } = await this.pkg(["browse", "--stale"]));
+        });
+        if (!stale) return;
+        this.refreshing = true;
+        cx.notify();
+        try {
+          this.packages = (await this.pkg(["browse"])).packages;
+        } catch (_e) {} // ponytail: keep the old list; the next Browse tries again
+        this.refreshing = false;
+        cx.notify();
+      });
     }
     cx.notify();
   }
@@ -288,7 +300,7 @@ export default class Pkg extends View {
     return [
       h_flex().h(32).px(10).items_center().rounded(8).border_1().border_color(t.border).bg(t.background)
         .child(Input.new(this.search).flex_1().h_full().text_size(12.8).text_color(t.foreground)),
-      div().text_size(12).text_color(t.dim).child(this.packages ? `${list.length} of ${this.packages.length} packages from herdr.dev (GitHub topics herdr-mod and herdr-layout). Not reviewed by Herdr: check what a package does before installing it.` : ""),
+      div().text_size(12).text_color(t.dim).child(this.packages ? `${this.refreshing ? "Checking herdr.dev for new packages… " : ""}${list.length} of ${this.packages.length} packages from herdr.dev (GitHub topics herdr-mod and herdr-layout). Not reviewed by Herdr: check what a package does before installing it.` : ""),
       v_flex().id("browse-list").flex_1().min_h(0).gap(2).overflow_y_scrollbar().children(list.slice(0, 150).map(card)),
     ];
   }

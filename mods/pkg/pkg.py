@@ -262,9 +262,9 @@ class GitHub:
         t = self._get(f"repos/{repo}/git/trees/{urllib.parse.quote(branch)}?recursive=1")
         return {e["path"]: e["sha"] for e in t["tree"] if e["type"] == "blob"}
 
-    def index(self):
+    def index(self, stale=False):
         """Every mod and layout herdr.dev knows: {repo: {"stars", "mod": {name: [paths]}, "layout": {...}}}.
-        One tree per repo, sixteen at a time, cached for a day."""
+        One tree per repo, sixteen at a time, cached for a day (with stale: any age, if there is one)."""
         def fetch():
             from concurrent.futures import ThreadPoolExecutor
             repos = {r["repo"]: r for t in ("herdr-mod", "herdr-layout") for r in self.topic(t)}
@@ -289,7 +289,10 @@ class GitHub:
 
             with ThreadPoolExecutor(max_workers=16) as pool:
                 return {repo: e for repo, e in pool.map(one, repos.values()) if e}
-        return self._cached("index.json", DAY, fetch)
+        return self._cached("index.json", None if stale else DAY, fetch)
+
+    def index_stale(self):
+        return time.time() - os.path.getmtime(os.path.join(self.cache, "index.json")) >= DAY
 
 
 def rename(data, old, new):
@@ -855,7 +858,7 @@ def cmd_browse(home, args, gh):
     """One row per package (a repo, or a folder of one that holds mods/ or layouts/)."""
     packages, inst = home.load(), {(k, n) for k, n in home.inventory()}
     rows = {}
-    for repo, e in gh.index().items():
+    for repo, e in gh.index(stale=args.stale).items():
         for kind in ("mod", "layout"):
             for name, paths in e.get(kind, {}).items():
                 for path in paths:
@@ -878,7 +881,7 @@ def cmd_browse(home, args, gh):
     for r in out:
         r["mods"].sort()
         r["layouts"].sort()
-    return {"packages": sorted(out, key=lambda r: (-r["stars"], r["repo"], r["subdir"]))}
+    return {"packages": sorted(out, key=lambda r: (-r["stars"], r["repo"], r["subdir"])), "stale": gh.index_stale()}
 
 
 def tracked(packages, args):
@@ -1070,6 +1073,7 @@ def main(argv=None, home=None, gh=None):
     i.add_argument("--as", dest="as_name", metavar="NAME")
     b = sub.add_parser("browse")
     b.add_argument("query", nargs="?")
+    b.add_argument("--stale", action="store_true", help="use the last index whatever its age (the dialog refreshes it after)")
     r = sub.add_parser("remove")
     r.add_argument("name")
     r.add_argument("--kind", choices=["mod", "layout"])
