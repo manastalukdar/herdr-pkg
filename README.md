@@ -26,7 +26,7 @@ Needs Python 3.8+ (standard library only) and `git`. With [`gh`](https://cli.git
 
 ## Use it
 
-**Alt+Shift+P** opens the Packages dialog:
+**Alt+Shift+P** opens the Packages dialog. You can also open the command palette with **Ctrl+Shift+P**, search for `pkg` or `package`, and choose **Package Manager**:
 
 - **Installed**: your mods and layouts, each with where it came from, the commit installed and a status: up to date, update (with the newest commit's message), modified (differs from upstream here), clone (a copy of one of Herdr's own, which only you maintain), personal, or untracked. Buttons per row: Update, Adopt, Repo, Remove (click twice). Update all and Adopt all at the top.
 - **Browse**: every package herdr.dev lists (GitHub topics `herdr-mod` and `herdr-layout`), one row per package with its mods and layouts named, searchable. Review shows what a package adds, what its code does (runs programs, uses the network, reads or writes files), the keys it binds and any it can't because you use them; Install installs it. When its one mod has a name you already use, Review as `<name>-2` offers it under that name.

@@ -1,5 +1,13 @@
 {
   "place": "none",
   "title": "Packages",
-  "overlay": { "kind": "dialog", "width": 0.8, "height": 0.8 }
+  "overlay": { "kind": "dialog", "width": 0.8, "height": 0.8 },
+  "palette": [
+    {
+      "title": "Package Manager",
+      "command": "mod.open",
+      "args": { "name": "pkg" },
+      "words": "pkg package"
+    }
+  ]
 }
