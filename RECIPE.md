@@ -29,6 +29,7 @@ A dialog for the mods and layouts you've added to Herdr app: where each came fro
 
 - **Mod** `mods/pkg/`, `place: "none"`, `overlay: {kind: "dialog", width: 0.8, height: 0.8}`:
   - `main.js`: the view. Every action is `exec("python3", [appHome()/mods/pkg/pkg.py, "--json", …])`; `InputState`/`Input` for the search; `overflow_y_scrollbar` lists; `notify`, `closeOverlay`, `theme`, `window().platform` (to pick `xdg-open`, `open` or `explorer` for Repo).
+  - `mod.json`: adds **Package Manager** to the command palette, searchable by `pkg` and `package`, running `mod.open` with `{ "name": "pkg" }`.
   - `pkg.py`: the package manager (commands `list`, `adopt`, `outdated`, `update`, `install`, `remove`, `browse`; `--json`). Standard library, `git merge-file`, and GitHub through `gh api` or `urllib`. State in `data/pkg/` (`packages.json`, `log.jsonl`, `cache/`, `backup/`, `removed/`, `conflicts/`).
 - **Keys**: `keys.json`, `"global": {"alt-shift-p": "mod.open:pkg"}`.
 - **Layout**: none. It's opened by its key or `herdr-app do mod.open '{"name":"pkg"}'`.
